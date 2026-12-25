@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#851c3a">
+  <meta name="description" content="ระบบจัดการข้อมูลนักเรียนและบันทึกการเข้าเรียน">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>NR Attendance | ระบบเช็กชื่อเข้าเรียน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5 CSS ผ่าน CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons ผ่าน CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <section id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="text-center mb-4"><img src="photo/Logo.png" alt="NR" class="auth-logo"><h1 class="h3 mt-3">NR Attendance</h1><p class="text-secondary mb-0">ระบบจัดการการเข้าเรียนออนไลน์</p></div>
+      <div id="loginPanel">
+        <h2 class="h5 mb-3">เข้าสู่ระบบ</h2>
+        <div id="authError" class="alert alert-danger d-none" role="alert"></div>
+        <form id="loginForm" class="d-grid gap-3">
+          <div><label class="form-label" for="loginRole">ประเภทบัญชี</label><select id="loginRole" class="form-select"><option value="student">นักเรียน</option><option value="teacher">ครู</option><option value="admin">ผู้ดูแลระบบ</option></select></div>
+          <div><label class="form-label" for="loginUsername">รหัสนักเรียน / ชื่อผู้ใช้</label><input id="loginUsername" class="form-control" required autocomplete="username"></div>
+          <div><label class="form-label" for="loginPassword">รหัสผ่าน</label><input id="loginPassword" type="password" class="form-control" required autocomplete="current-password"></div>
+          <button class="btn btn-brand" type="submit">เข้าสู่ระบบ</button>
+        </form>
+        <p class="small text-center mt-3 mb-0">นักเรียนใหม่? <button type="button" class="btn btn-link p-0" id="showSignup">สมัครสมาชิก</button></p>
+      </div>
+      <div id="signupPanel" class="d-none">
+        <h2 class="h5 mb-3">สมัครสมาชิกนักเรียน</h2>
+        <div id="signupMessage" class="alert alert-info d-none" role="status"></div>
+        <form id="signupForm" class="d-grid gap-3">
+          <div><label class="form-label" for="signupStudentCode">รหัสนักเรียน</label><input id="signupStudentCode" class="form-control" required></div>
+          <div><label class="form-label" for="signupCode">รหัสยืนยันจากครู</label><input id="signupCode" class="form-control" required autocomplete="one-time-code"></div>
+          <!-- ใช้รหัสนักเรียนเป็นชื่อผู้ใช้โดยอัตโนมัติ ไม่ต้องกรอกซ้ำ -->
+          <div class="small text-muted">ชื่อผู้ใช้สำหรับเข้าสู่ระบบจะเป็นรหัสนักเรียนของคุณ</div>
+          <div><label class="form-label" for="signupPassword">ตั้งรหัสผ่าน (อย่างน้อย 10 ตัวอักษร)</label><input id="signupPassword" type="password" class="form-control" required minlength="10" autocomplete="new-password"></div>
+          <button class="btn btn-brand" type="submit">สมัครสมาชิก</button>
+        </form>
+        <p class="small text-center mt-3 mb-0">มีบัญชีแล้ว? <button type="button" class="btn btn-link p-0" id="showLogin">กลับไปเข้าสู่ระบบ</button></p>
+      </div>
+    </div>
+  </section>
+  <!-- App Bar -->
+  <nav class="navbar appbar fixed-top shadow-sm">
+    <div class="container-fluid px-3 px-lg-4">
+      <button class="btn btn-light d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#quickMenu" aria-label="เปิดเมนูเพิ่มเติม">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#" data-page="dashboard">
+        <img class="brand-logo" src="photo/Logo.png" alt="โลโก้สถานศึกษา">
+        <span><strong>NR Attendance</strong><small class="d-block brand-subtitle">ระบบจัดการการเข้าเรียน</small></span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <span class="today-label d-none d-sm-inline" id="todayText"></span>
+        <span class="avatar"><i class="bi bi-person-fill"></i></span>
+        <span class="d-none d-md-inline small fw-medium" id="userDisplay">ผู้ใช้งาน</span><span class="badge bg-light text-dark" id="roleDisplay"></span><button id="logoutButton" class="btn btn-sm btn-outline-light d-none">ออกจากระบบ</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Desktop Sidebar -->
+  <aside class="desktop-sidebar d-none d-lg-flex flex-column">
+    <div class="sidebar-heading" data-staff-only>เมนูหลัก</div>
+    <button class="side-link active" data-page="dashboard" data-staff-only><i class="bi bi-grid-1x2-fill"></i> ภาพรวม</button>
+    <button class="side-link" data-page="students" data-staff-only ><i class="bi bi-people-fill"></i> นักเรียน</button>
+    <button class="side-link" data-page="attendance" data-staff-only ><i class="bi bi-calendar2-check-fill"></i> เช็กชื่อ</button>
+    <button class="side-link" data-page="reports" data-staff-only ><i class="bi bi-bar-chart-fill"></i> รายงาน</button>
+    <div class="sidebar-note mt-auto"><i class="bi bi-shield-check me-1"></i> ข้อมูลจัดเก็บบนฐานข้อมูลกลาง</div>
+  </aside>
+
+  <!-- Mobile Offcanvas -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="quickMenu" aria-labelledby="quickMenuLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="quickMenuLabel">เมนูระบบ</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="ปิด"></button>
+    </div>
+    <div class="offcanvas-body d-grid gap-2">
+      <button class="btn btn-light text-start" data-page="dashboard" data-staff-only data-bs-dismiss="offcanvas" ><i class="bi bi-grid-1x2-fill me-2"></i>ภาพรวม</button>
+      <button class="btn btn-light text-start" data-page="students" data-staff-only data-bs-dismiss="offcanvas" ><i class="bi bi-people-fill me-2"></i>นักเรียน</button>
+      <button class="btn btn-light text-start" data-page="attendance" data-staff-only data-bs-dismiss="offcanvas" ><i class="bi bi-calendar2-check-fill me-2"></i>เช็กชื่อ</button>
+      <button class="btn btn-light text-start" data-page="reports" data-staff-only data-bs-dismiss="offcanvas" ><i class="bi bi-bar-chart-fill me-2"></i>รายงาน</button>
+    </div>
+  </div>
+
+  <main class="app-main">
+    <div class="page-heading mb-4">
+      <div><div class="eyebrow">STUDENT MANAGEMENT</div><h1 id="pageTitle">ภาพรวมระบบ</h1><p class="text-secondary mb-0">จัดการข้อมูลและติดตามการเข้าเรียนได้ในที่เดียว</p></div>
+      <span class="date-chip"><i class="bi bi-calendar3 me-1"></i><span id="dateShort"></span></span>
+    </div>
+
+    <!-- Dashboard -->
+    <section class="page active" id="dashboard" data-staff-only>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon purple"><i class="bi bi-people-fill"></i></div><div class="stat-label">นักเรียนทั้งหมด</div><div class="stat-number" id="totalStudents">0</div><div class="stat-foot">รายชื่อในระบบ</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-person-check-fill"></i></div><div class="stat-label">มาเรียน</div><div class="stat-number text-success" id="totalPresent">0</div><div class="stat-foot">บันทึกของวันที่เลือก</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon red"><i class="bi bi-person-x-fill"></i></div><div class="stat-label">ขาดเรียน</div><div class="stat-number text-danger" id="totalAbsent">0</div><div class="stat-foot">บันทึกของวันที่เลือก</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div><div class="stat-label">มาสาย / ลากิจ</div><div class="stat-number text-warning" id="totalOther">0</div><div class="stat-foot">บันทึกของวันที่เลือก</div></div></div>
+      </div>
+      <div class="content-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div><h2 class="card-title mb-1">สรุปการเข้าเรียน</h2><p class="text-secondary small mb-0">ตรวจสอบสถานะของนักเรียนตามวันที่</p></div>
+          <input type="date" class="form-control date-input" id="dashboardDate">
+        </div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>รหัสนักเรียน</th><th>ชื่อ - นามสกุล</th><th>สถานะ</th></tr></thead><tbody id="dashboardTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Students -->
+    <section class="page" id="students" data-staff-only>
+      <div class="content-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div><h2 class="card-title mb-1">จัดการข้อมูลนักเรียน</h2><p class="text-secondary small mb-0">เพิ่ม ค้นหา และลบรายชื่อนักเรียน</p></div>
+          <button id="studentAddButton" class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#studentModal"><i class="bi bi-plus-lg me-1"></i> เพิ่มนักเรียน</button>
+        </div>
+        <div class="mb-3"><input type="search" class="form-control search-input" id="studentSearch" placeholder="ค้นหาชื่อหรือรหัสนักเรียน..."></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>รหัส</th><th>ชื่อ - นามสกุล</th><th>ห้องเรียน</th><th>จัดการ</th></tr></thead><tbody id="studentTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Attendance -->
+    <section class="page" id="attendance" data-staff-only>
+      <div class="content-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <div><h2 class="card-title mb-1">เช็กชื่อเข้าเรียน</h2><p class="text-secondary small mb-0">เลือกวันที่และบันทึกสถานะของนักเรียน</p></div>
+          <div class="d-flex flex-wrap gap-2 align-items-center"><input type="date" class="form-control date-input" id="attendanceDate"><button class="btn btn-outline-success" data-action="mark-all-present">ตั้งทุกคนเป็นมาเรียน</button></div>
+        </div>
+        <div class="mb-3"><div class="row g-2 mb-3"><div class="col-md-6"><input type="search" class="form-control search-input" id="attendanceSearch" placeholder="ค้นหานักเรียน..."></div><div class="col-md-6"><select id="classroomFilter" class="form-select"><option value="">ทุกห้องเรียน</option></select></div></div></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>รหัสนักเรียน</th><th>ชื่อ - นามสกุล</th><th>สถานะการเข้าเรียน</th></tr></thead><tbody id="attendanceTable"></tbody></table></div>
+        <div class="alert alert-info small mb-0"><i class="bi bi-info-circle me-1"></i> เมื่อเปลี่ยนสถานะ ระบบจะบันทึกข้อมูลลงฐานข้อมูลกลางโดยอัตโนมัติ</div>
+      </div>
+    </section>
+
+    <!-- Reports -->
+    <section class="page" id="reports" data-staff-only>
+      <div class="content-card mb-3">
+        <h2 class="card-title mb-1">รายงานการเข้าเรียน</h2><p class="text-secondary small">สรุปข้อมูลตามช่วงวันที่ที่เลือก</p>
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-12 col-md-4"><label class="form-label small">ตั้งแต่วันที่</label><input type="date" class="form-control" id="reportStart"></div>
+          <div class="col-12 col-md-4"><label class="form-label small">ถึงวันที่</label><input type="date" class="form-control" id="reportEnd"></div>
+          <div class="col-12 col-md-4"><button class="btn btn-brand w-100" data-action="generate-report"><i class="bi bi-search me-1"></i> สร้างรายงาน</button></div>
+        </div>
+        <div class="row g-3">
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>มาเรียน</span><strong class="text-success" id="reportPresent">0</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>ขาดเรียน</span><strong class="text-danger" id="reportAbsent">0</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>ลากิจ</span><strong class="text-warning" id="reportLeave">0</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="report-tile"><span>มาสาย</span><strong class="text-primary" id="reportLate">0</strong></div></div>
+        </div>
+      </div>
+      <div id="adminTools" class="content-card mb-3 d-none">
+        <h2 class="card-title mb-3">จัดการห้องเรียนและบัญชีครู</h2>
+        <form id="classroomForm" class="row g-2 align-items-end mb-3"><div class="col-md-5"><label class="form-label small">ชื่อห้องเรียนใหม่</label><input id="newClassroomName" class="form-control" placeholder="เช่น ม.1/1" required></div><div class="col-md-4"><label class="form-label small">ปีการศึกษา</label><input id="newAcademicYear" class="form-control" placeholder="เช่น 2569"></div><div class="col-md-3"><button class="btn btn-outline-brand w-100" type="submit">เพิ่มห้องเรียน</button></div></form>
+        <form id="teacherForm" class="row g-2 align-items-end">
+          <div class="col-md-3"><label class="form-label small">ชื่อผู้ใช้</label><input id="teacherUsername" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small">ชื่อ-นามสกุล</label><input id="teacherName" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label small">รหัสผ่านเริ่มต้น</label><input id="teacherPassword" type="password" minlength="10" class="form-control" required></div>
+          <div class="col-md-3"><button class="btn btn-brand w-100" type="submit">สร้างบัญชีครู</button></div>
+          <div class="col-12"><label class="form-label small">ห้องที่รับผิดชอบ (เลือกได้หลายห้อง)</label><select id="teacherClassrooms" class="form-select" multiple size="3"></select></div>
+        </form>
+        <p class="small text-secondary mt-2 mb-0">บัญชีครูจะถูกสร้างโดยผู้ดูแลระบบเท่านั้น ควรกำหนดรหัสผ่านเริ่มต้นที่ปลอดภัยและแจ้งครูเป็นการส่วนตัว</p>
+      </div>
+      <div class="content-card">
+        <h2 class="card-title mb-3">จัดการข้อมูลสำรอง</h2>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-brand" data-action="export-csv"><i class="bi bi-filetype-csv me-1"></i> ส่งออก CSV</button>
+          <button class="btn btn-outline-secondary" data-action="print-report"><i class="bi bi-file-pdf me-1"></i> พิมพ์ / บันทึก PDF</button>
+          <span class="small text-secondary align-self-center">ข้อมูลหลักจัดเก็บใน Supabase แล้ว ให้ผู้ดูแลสำรองฐานข้อมูลจาก Supabase Dashboard</span>
+        </div>
+      </div>
+    </section>
+    <section class="page" id="studentHistory">
+      <div class="content-card mb-3"><h2 class="card-title">ประวัติการเข้าเรียนของฉัน</h2><p id="studentWelcome" class="text-secondary mb-0"></p></div>
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">มาเรียน</div><div class="stat-number text-success" id="myPresent">0</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">ขาดเรียน</div><div class="stat-number text-danger" id="myAbsent">0</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">มาสาย</div><div class="stat-number text-warning" id="myLate">0</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">ลา</div><div class="stat-number" id="myLeave">0</div></div></div><div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-label">อัตราการมาเรียน</div><div class="stat-number" id="myRate">0%</div></div></div>
+      </div>
+      <div class="content-card"><h2 class="card-title mb-3">รายการย้อนหลัง</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>วันที่</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead><tbody id="myAttendanceTable"></tbody></table></div></div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav fixed-bottom d-lg-none shadow-lg" aria-label="เมนูหลัก" data-staff-only>
+    <button class="bottom-link active" data-page="dashboard" ><i class="bi bi-grid-1x2-fill"></i><span>ภาพรวม</span></button>
+    <button class="bottom-link" data-page="students" ><i class="bi bi-people-fill"></i><span>นักเรียน</span></button>
+    <button class="bottom-link" data-page="attendance" ><i class="bi bi-calendar2-check-fill"></i><span>เช็กชื่อ</span></button>
+    <button class="bottom-link" data-page="reports" ><i class="bi bi-bar-chart-fill"></i><span>รายงาน</span></button>
+  </nav>
+
+  <!-- Add Student Modal -->
+  <div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form id="studentForm">
+        <div class="modal-header"><h5 class="modal-title" id="studentModalLabel"><i class="bi bi-person-plus me-2"></i>เพิ่มนักเรียน</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button></div>
+        <div class="modal-body">
+          <label for="newStudentId" class="form-label">รหัสนักเรียน</label><input id="newStudentId" class="form-control mb-3" required maxlength="30" placeholder="เช่น 12345">
+          <label for="newStudentName" class="form-label">ชื่อ - นามสกุล</label><input id="newStudentName" class="form-control mb-3" required maxlength="100" placeholder="กรอกชื่อและนามสกุล"><label for="newStudentClassroom" class="form-label">ห้องเรียน</label><select id="newStudentClassroom" class="form-select" required><option value="">เลือกห้องเรียน</option></select>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button><button type="submit" class="btn btn-brand">บันทึกข้อมูล</button></div>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="modal fade" id="forcePasswordModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="forcePasswordForm">
+      <div class="modal-header"><h5 class="modal-title">เปลี่ยนรหัสผ่านก่อนเริ่มใช้งาน</h5></div>
+      <div class="modal-body"><p class="small text-secondary">เพื่อความปลอดภัย กรุณาตั้งรหัสผ่านใหม่ที่มีอย่างน้อย 10 ตัวอักษร</p><label for="firstNewPassword" class="form-label">รหัสผ่านใหม่</label><input id="firstNewPassword" type="password" minlength="10" class="form-control" required autocomplete="new-password"></div>
+      <div class="modal-footer"><button class="btn btn-brand" type="submit">บันทึกรหัสผ่านใหม่</button></div>
+    </form></div></div>
+  </div>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="appToast" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
+      <div class="d-flex"><div class="toast-body" id="toastMessage">บันทึกข้อมูลเรียบร้อย</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="ปิด"></button></div>
+    </div>
+  </div>
+
+  <!-- Bootstrap Bundle includes Popper and required JS components -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+  <script src="js/script.js" defer></script>
+
+</body>
+</html>
